@@ -13,7 +13,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Datos\" />
     <Folder Include="Negocio\" />
   </ItemGroup>
 

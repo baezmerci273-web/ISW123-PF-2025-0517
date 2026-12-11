@@ -17,7 +17,9 @@ namespace farmaciaBarrio.Formulario
         private readonly MedicamentoBLL _medBll = new MedicamentoBLL();
         private List<Medicamento> _listaMedicamentos = new List<Medicamento>();
         private int _idMedicamentoSeleccionado = 0;
-        public Inventario()
+
+        private readonly Usuario _usuarioActual;
+        public Inventario(Usuario usuarioLogueado)
         {
             InitializeComponent();
 
@@ -26,6 +28,15 @@ namespace farmaciaBarrio.Formulario
             // 2 suscriptores distintos al evento propio (requisito de la rúbrica)
             _medBll.StockBajoDetectado += (s, msg) => lblAlertaEstado.Text = msg;
             _medBll.StockBajoDetectado += (s, msg) => this.Text = $"FarmaciaBarrio - ¡{msg}!";
+
+            _usuarioActual = usuarioLogueado;
+
+            this.Text = $"FarmaciaBarrio - Usuario: {_usuarioActual.NombreUsuario} ({_usuarioActual.Rol})";
+
+            if (_usuarioActual.Rol != RolUsuario.Administrador)
+            {
+                tbpMenu.TabPages.Remove(tbpUsuario);
+            }
         }
 
         private void chkReceta_CheckedChanged(object sender, EventArgs e)

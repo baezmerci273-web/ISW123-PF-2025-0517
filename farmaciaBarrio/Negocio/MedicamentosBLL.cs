@@ -26,7 +26,7 @@ namespace FarmaciaBarrio.Negocio
         // Evento propio con EventHandler<T> (Unidad 2)
         public event EventHandler<string>? StockBajoDetectado;
 
-        public string Registrar(Medicamento m)
+        public async Task<string> RegistrarAsync(Medicamento m)
         {
             try
             {
@@ -34,7 +34,7 @@ namespace FarmaciaBarrio.Negocio
                 if (m.FechaVencimiento.Date <= DateTime.Today)
                     return "Error: El medicamento está vencido.";
 
-                bool ok = _dal.InsertarAsync(m).GetAwaiter().GetResult();
+                bool ok = await _dal.InsertarAsync(m);
                 return ok ? "Medicamento registrado exitosamente." : "Error: No se pudo guardar.";
             }
             catch (Exception ex)

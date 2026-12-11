@@ -9,12 +9,12 @@ namespace FarmaciaBarrio.Negocio
     {
         private readonly UsuarioDAL _dal = new UsuarioDAL();
 
-        public Usuario IniciarSesion(string usuario, string clave)
+        public async Task<Usuario> IniciarSesionAsync(string usuario, string clave)
         {
             if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(clave))
                 throw new ReglaFarmaciaException("Debe escribir usuario y clave.");
 
-            var encontrado = _dal.ValidarLoginAsync(usuario.Trim(), clave).GetAwaiter().GetResult();
+            var encontrado = await _dal.ValidarLoginAsync(usuario.Trim(), clave);
             if (encontrado == null)
                 throw new ReglaFarmaciaException("Usuario o clave incorrectos.");
 

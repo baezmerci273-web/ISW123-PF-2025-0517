@@ -12,18 +12,23 @@ namespace farmaciaBarrio.Formulario
 {
     public partial class Inventario : Form
     {
-
+        private readonly VentaBLL _ventaBll = new VentaBLL();
+        private List<ResumenVenta> _listaVentas = new List<ResumenVenta>();
         // AQUÍ SE DECLARAN (al principio de la clase, fuera de los botones):
         private readonly MedicamentoBLL _medBll = new MedicamentoBLL();
         private List<Medicamento> _listaMedicamentos = new List<Medicamento>();
         private int _idMedicamentoSeleccionado = 0;
 
         private readonly Usuario _usuarioActual;
+
+
+
         public Inventario(Usuario usuarioLogueado)
         {
             InitializeComponent();
-
+            _ventaBll.AlertaStockVenta += (s, msg) => lblAlertaEstado.Text = msg;
             cmbMedCategoria.DataSource = Enum.GetValues(typeof(CategoriaMedicamento));
+            _ventaBll.AlertaStockVenta += (s, msg) => lblAlertaEstado.Text = msg;
 
             // 2 suscriptores distintos al evento propio (requisito de la rúbrica)
             _medBll.StockBajoDetectado += (s, msg) => lblAlertaEstado.Text = msg;
@@ -116,7 +121,7 @@ namespace farmaciaBarrio.Formulario
             }
         }
 
-        private async  void btnMedEliminar_Click(object sender, EventArgs e)
+        private async void btnMedEliminar_Click(object sender, EventArgs e)
         {
             try
             {
@@ -139,7 +144,7 @@ namespace farmaciaBarrio.Formulario
 
                     if (!mensaje.StartsWith("Error"))
                     {
-                       
+
                         lblCargar.PerformClick();
                     }
                 }
@@ -186,7 +191,7 @@ namespace farmaciaBarrio.Formulario
             }
         }
 
-        private  async void btnMedGuardar_Click(object sender, EventArgs e)
+        private async void btnMedGuardar_Click(object sender, EventArgs e)
         {
             try
             {
@@ -205,13 +210,157 @@ namespace farmaciaBarrio.Formulario
 
                 if (!mensaje.StartsWith("Error"))
                 {
-                    
+
                     lblCargar.PerformClick(); // Recarga la tabla automáticamente
                 }
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Error: {ex.Message}");
+            }
+        }
+
+        private void lblVentaMed_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void lblVentaCantidad_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void comboBox1_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
+        }
+
+
+
+
+
+
+
+        private void cmbVentaMedicamento_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            ActualizarVistaPreviaVenta();
+        }
+
+        private void nudVentaCantidad_ValueChanged(object sender, EventArgs e)
+        {
+            ActualizarVistaPreviaVenta();
+        }
+
+
+
+        //VENTAS
+
+        private async Task CargarComboVentasAsync()
+        {
+            _listaMedicamentos = await _medBll.ObtenerTodosAsync();
+            cmbVentaMedicamento.DataSource = null;
+            cmbVentaMedicamento.DataSource = _listaMedicamentos;
+            cmbVentaMedicamento.DisplayMember = "Nombre";
+            cmbVentaMedicamento.ValueMember = "IdMedicamento";
+            ActualizarVistaPreviaVenta();
+        }
+        private void ActualizarVistaPreviaVenta()
+        {
+            if (cmbVentaMedicamento.SelectedItem is Medicamento med)
+            {
+                var cultura = new System.Globalization.CultureInfo("es-DO");
+                decimal total = med.Precio * nudVentaCantidad.Value;
+
+                // Mostramos stock disponible, precio y total en lblVentaTotal
+                lblVentaTotal.Text = $"Disp: {med.Stock} | Precio: {med.Precio.ToString("C2", cultura)} | Total: {total.ToString("C2", cultura)}";
+
+                chkVentaReceta.Enabled = med.RequiereReceta;
+                if (!med.RequiereReceta) chkVentaReceta.Checked = false;
+            }
+        }
+        private async void btnRegistrarVenta_Click(object sender, EventArgs e)
+        {
+            btnRegistrarVenta.Enabled = false;
+            try
+            {
+                if (cmbVentaMedicamento.SelectedItem is not Medicamento medSeleccionado)
+                {
+                    MessageBox.Show("Cargue o seleccione un medicamento primero.");
+                    return;
+                }
+
+                int cantidad = (int)nudVentaCantidad.Value;
+                bool recetaOk = chkVentaReceta.Checked;
+
+                string mensaje = await _ventaBll.RegistrarVentaAsync(
+                    medSeleccionado,
+                    cantidad,
+                    recetaOk,
+                    _usuarioActual.IdUsuario);
+
+                MessageBox.Show(mensaje, "Venta exitosa", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                nudVentaCantidad.Value = 1;
+                chkVentaReceta.Checked = false;
+                await CargarComboVentasAsync();
+                dgvMedicamentos.DataSource = null;
+                dgvMedicamentos.DataSource = _listaMedicamentos;
+                btnCargarVentas.PerformClick();
+            }
+            catch (ReglaFarmaciaException ex)
+            {
+                MessageBox.Show(ex.Message, "Validación de Venta", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error al registrar venta: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                btnRegistrarVenta.Enabled = true;
+            }
+        }
+
+        private async void btnReporteVentas_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (_listaVentas.Count == 0)
+                {
+                    _listaVentas = await _ventaBll.ObtenerResumenAsync();
+                    dgvVentas.DataSource = null;
+                    dgvVentas.DataSource = _listaVentas;
+                }
+
+                string reporte = _ventaBll.GenerarReporteVentas(_listaVentas);
+                MessageBox.Show(reporte, "Reporte de Ventas", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error al generar reporte: {ex.Message}");
+            }
+        }
+
+        private async void btnCargarVentas_Click(object sender, EventArgs e)
+        {
+            btnCargarVentas.Enabled = false;
+            try
+            {
+                if (_listaMedicamentos.Count == 0)
+                    await CargarComboVentasAsync();
+
+                _listaVentas = await _ventaBll.ObtenerResumenAsync();
+                dgvVentas.DataSource = null;
+                dgvVentas.DataSource = _listaVentas;
+                lblAlertaEstado.Text = $"Ventas cargadas: {_listaVentas.Count}";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error al cargar ventas: {ex.Message}");
+            }
+            finally
+            {
+                btnCargarVentas.Enabled = true;
             }
         }
     }

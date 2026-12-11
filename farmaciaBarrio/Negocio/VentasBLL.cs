@@ -1,57 +1,92 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
+﻿using FarmaciaBarrio.Datos;
+using FarmaciaBarrio.Modelos;
+using System;
 using System;
 using System.Collections.Generic;
-using FarmaciaBarrio.Datos;
-using FarmaciaBarrio.Modelos;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 
 namespace FarmaciaBarrio.Negocio
 {
     public class VentaBLL
     {
         private readonly VentaDAL _dal = new VentaDAL();
+ 
+
+        // Evento propio para alertar cuando una venta deja un medicamento en stock bajo
         public event EventHandler<string>? AlertaStockVenta;
 
-        public string RegistrarVenta(int idUsuario, Medicamento med, int cantidad, bool tieneReceta)
+        public async Task<string> RegistrarVentaAsync(Medicamento med, int cantidad, bool recetaVerificada, int idUsuario)
         {
-            try
+            if (med == null)
+                throw new ReglaFarmaciaException("Debe seleccionar un medicamento.");
+
+            if (cantidad <= 0)
+                throw new ReglaFarmaciaException("La cantidad debe ser mayor a 0.");
+
+            if (med.FechaVencimiento.Date <= DateTime.Today)
+                throw new ReglaFarmaciaException($"No se puede vender '{med.Nombre}' porque está vencido.");
+
+            if (med.Stock < cantidad)
+                throw new ReglaFarmaciaException($"Stock insuficiente. Solo quedan {med.Stock} unidades de '{med.Nombre}'.");
+
+            if (med.RequiereReceta && !recetaVerificada)
+                throw new ReglaFarmaciaException($"El medicamento '{med.Nombre}' requiere receta médica verificada.");
+
+            decimal total = med.Precio * cantidad;
+
+            var venta = new Venta
             {
-                if (med == null || cantidad <= 0)
-                    return "Error: Seleccione un medicamento y una cantidad válida.";
+                IdMedicamento = med.IdMedicamento,
+                IdUsuario = idUsuario,
+                Cantidad = cantidad,
+                Total = total,
+                Fecha = DateTime.Now
+            };
 
-                if (med.FechaVencimiento.Date <= DateTime.Today)
-                    return "Error: No se puede vender un medicamento vencido.";
+            bool ok = await _dal.RegistrarVentaAsync(venta);
+            if (!ok)
+                throw new ReglaFarmaciaException("No se pudo registrar la venta en la base de datos.");
 
-                if (med.RequiereReceta && !tieneReceta)
-                    return "Error: Este medicamento requiere receta médica.";
-
-                if (cantidad > med.Stock)
-                    return $"Error: Stock insuficiente (Disponible: {med.Stock}).";
-
-                var venta = new Venta
-                {
-                    IdUsuario = idUsuario,
-                    IdMedicamento = med.IdMedicamento,
-                    Cantidad = cantidad,
-                    Total = med.Precio * cantidad
-                };
-
-                bool ok = _dal.RegistrarVentaAsync(venta).GetAwaiter().GetResult();
-                if (!ok) return "Error: No se pudo registrar la venta.";
-
-                if (med.Stock - cantidad <= 5)
-                    AlertaStockVenta?.Invoke(this, $"Aviso: {med.Nombre} quedó con {med.Stock - cantidad} unidades.");
-
-                return "Venta registrada exitosamente.";
-            }
-            catch (Exception ex)
+            int stockRestante = med.Stock - cantidad;
+            if (stockRestante <= 5)
             {
-                return $"Error al procesar venta: {ex.Message}";
+                AlertaStockVenta?.Invoke(this, $"¡Stock crítico tras venta! Quedan {stockRestante} de {med.Nombre}");
             }
+
+            var cultura = new CultureInfo("es-DO");
+            return $"Venta registrada por {total.ToString("C2", cultura)}.";
         }
 
-        public List<ResumenVenta> ObtenerHistorial() => _dal.ListarResumenAsync().GetAwaiter().GetResult();
+        public async Task<List<ResumenVenta>> ObtenerResumenAsync()
+        {
+            return await _dal.ListarResumenAsync();
+        }
+
+        public string GenerarReporteVentas(List<ResumenVenta> ventas)
+        {
+            var cultura = new CultureInfo("es-DO");
+            var sb = new StringBuilder();
+
+            sb.AppendLine("=== REPORTE DE VENTAS - FARMACIABARRIO ===");
+            sb.AppendLine($"Generado: {DateTime.Now.ToString("dd/MM/yyyy hh:mm tt", cultura)}");
+            sb.AppendLine(new string('-', 45));
+
+            decimal totalGeneral = 0;
+            foreach (var v in ventas)
+            {
+                sb.AppendLine($"• Venta #{v.IdVenta} | {v.Fecha:dd/MM/yyyy HH:mm}");
+                sb.AppendLine($"  {v.Medicamento} (x{v.Cantidad}) | Vendedor: {v.Vendedor} | Total: {v.Total.ToString("C2", cultura)}");
+                totalGeneral += v.Total;
+            }
+
+            sb.AppendLine(new string('-', 45));
+            sb.AppendLine($"Cantidad de ventas: {ventas.Count}");
+            sb.AppendLine($"Total recaudado: {totalGeneral.ToString("C2", cultura)}");
+
+            return sb.ToString();
+        }
     }
 }
+

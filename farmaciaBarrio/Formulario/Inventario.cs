@@ -96,41 +96,61 @@ namespace farmaciaBarrio.Formulario
             dgvMedicamentos.DataSource = _medBll.Buscar(_listaMedicamentos, txtBuscar.Text);
         }
 
-        private void btnMedReporte_Click(object sender, EventArgs e)
+        private async void btnMedReporte_Click(object sender, EventArgs e)
         {
-            if (_listaMedicamentos.Count == 0)
+            try
             {
-                MessageBox.Show("Primero cargue el inventario.");
-                return;
-            }
+                if (_listaMedicamentos.Count == 0)
+                {
+                    _listaMedicamentos = await _medBll.ObtenerTodosAsync();
+                    dgvMedicamentos.DataSource = null;
+                    dgvMedicamentos.DataSource = _listaMedicamentos;
+                }
 
-            string reporte = _medBll.GenerarReporte(_listaMedicamentos);
-            MessageBox.Show(reporte, "Reporte de Inventario");
+                string reporte = _medBll.GenerarReporte(_listaMedicamentos);
+                MessageBox.Show(reporte, "Reporte de Inventario", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error al generar reporte: {ex.Message}");
+            }
         }
 
-        private void btnMedEliminar_Click(object sender, EventArgs e)
+        private async  void btnMedEliminar_Click(object sender, EventArgs e)
         {
-            if (_idMedicamentoSeleccionado == 0)
+            try
             {
-                MessageBox.Show("Seleccione un medicamento de la tabla para eliminar.");
-                return;
-            }
-
-            var confirmar = MessageBox.Show("¿Seguro que desea eliminar este medicamento?", "Confirmar", MessageBoxButtons.YesNo);
-            if (confirmar == DialogResult.Yes)
-            {
-                string mensaje = _medBll.Eliminar(_idMedicamentoSeleccionado);
-                MessageBox.Show(mensaje);
-
-                if (!mensaje.StartsWith("Error"))
+                if (_idMedicamentoSeleccionado == 0)
                 {
+                    MessageBox.Show("Seleccione un medicamento de la tabla primero.");
+                    return;
+                }
 
-                    lblCargar.PerformClick();
+                var confirmar = MessageBox.Show(
+                    "¿Seguro que desea eliminar este medicamento?",
+                    "Confirmar eliminación",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (confirmar == DialogResult.Yes)
+                {
+                    string mensaje = await _medBll.EliminarAsync(_idMedicamentoSeleccionado);
+                    MessageBox.Show(mensaje);
+
+                    if (!mensaje.StartsWith("Error"))
+                    {
+                       
+                        lblCargar.PerformClick();
+                    }
                 }
             }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error: {ex.Message}");
+            }
         }
 
-        private void btnMedActualizar_Click(object sender, EventArgs e)
+        private async void btnMedActualizar_Click(object sender, EventArgs e)
         {
             try
             {
@@ -151,7 +171,7 @@ namespace farmaciaBarrio.Formulario
                     RequiereReceta = chkReceta.Checked
                 };
 
-                string mensaje = _medBll.Actualizar(editado);
+                string mensaje = await _medBll.ActualizarAsync(editado);
                 MessageBox.Show(mensaje);
 
                 if (!mensaje.StartsWith("Error"))
@@ -166,7 +186,7 @@ namespace farmaciaBarrio.Formulario
             }
         }
 
-        private void btnMedGuardar_Click(object sender, EventArgs e)
+        private  async void btnMedGuardar_Click(object sender, EventArgs e)
         {
             try
             {
@@ -180,7 +200,7 @@ namespace farmaciaBarrio.Formulario
                     RequiereReceta = chkReceta.Checked
                 };
 
-                string mensaje = _medBll.Registrar(nuevo);
+                string mensaje = await _medBll.RegistrarAsync(nuevo);
                 MessageBox.Show(mensaje);
 
                 if (!mensaje.StartsWith("Error"))

@@ -43,12 +43,15 @@ namespace FarmaciaBarrio.Negocio
             }
         }
 
-        public string Actualizar(Medicamento m)
+        public async Task<string> ActualizarAsync(Medicamento m)
         {
             try
             {
                 m.Validar();
-                bool ok = _dal.ActualizarAsync(m).GetAwaiter().GetResult();
+                if (m.FechaVencimiento.Date <= DateTime.Today)
+                    return "Error: El medicamento está vencido.";
+
+                bool ok = await _dal.ActualizarAsync(m);
                 return ok ? "Medicamento actualizado exitosamente." : "Error: No se pudo actualizar.";
             }
             catch (Exception ex)
@@ -57,19 +60,19 @@ namespace FarmaciaBarrio.Negocio
             }
         }
 
-        public string Eliminar(int idMedicamento)
+        public async Task<string> EliminarAsync(int idMedicamento)
         {
             try
             {
                 if (idMedicamento <= 0)
                     return "Error: Seleccione un medicamento válido.";
 
-                bool ok = _dal.EliminarAsync(idMedicamento).GetAwaiter().GetResult();
+                bool ok = await _dal.EliminarAsync(idMedicamento);
                 return ok ? "Medicamento eliminado exitosamente." : "Error: No se pudo eliminar.";
             }
             catch (Exception ex)
             {
-                return $"Error al eliminar: {ex.Message}";
+                return $"Error: {ex.Message}";
             }
         }
 
@@ -126,26 +129,35 @@ namespace FarmaciaBarrio.Negocio
         // Reflection + StringBuilder + formato es-DO (Unidad 3)
         public string GenerarReporte(List<Medicamento> lista)
         {
-            var culturaDO = new CultureInfo("es-DO");
-            var sb = new StringBuilder();
+            var cultura = new System.Globalization.CultureInfo("es-DO");
+            var sb = new System.Text.StringBuilder();
 
-            var attr = typeof(MedicamentoBLL).GetCustomAttribute<ReporteInfoAttribute>();
-            sb.AppendLine(attr?.Titulo ?? "REPORTE DE INVENTARIO");
-            sb.AppendLine($"Fecha: {DateTime.Now.ToString("dd/MM/yyyy hh:mm tt", culturaDO)}");
-            sb.AppendLine("--------------------------------------------------");
+            sb.AppendLine("=== REPORTE DE INVENTARIO - FARMACIABARRIO ===");
+            sb.AppendLine($"Fecha: {DateTime.Now.ToString("dd/MM/yyyy hh:mm tt", cultura)}");
+            sb.AppendLine(new string('-', 45));
 
-            decimal totalGeneral = 0;
+            // Reflection: inspecciona las propiedades de la clase Medicamento
+            var propiedades = typeof(Medicamento).GetProperties()
+                .Where(p => p.CanRead)
+                .Select(p => p.Name);
+
+            sb.AppendLine($"Campos auditados: {string.Join(", ", propiedades)}");
+            sb.AppendLine(new string('-', 45));
+
+            decimal valorTotalInventario = 0;
+
             foreach (var m in lista)
             {
-                totalGeneral += m.Precio * m.Stock;
-                sb.AppendLine($"{m.Nombre} | Stock: {m.Stock} | Precio: {m.Precio.ToString("C2", culturaDO)} | {EstadoStock(m)}");
+                sb.AppendLine($"• {m.Nombre} [{m.Categoria}]");
+                sb.AppendLine($"  Precio: {m.Precio.ToString("C2", cultura)} | Stock: {m.Stock} | Vence: {m.FechaVencimiento:dd/MM/yyyy}");
+                sb.AppendLine($"  Estado: {EstadoStock(m)}");
+                valorTotalInventario += m.Precio * m.Stock;
             }
 
-            sb.AppendLine("--------------------------------------------------");
-            foreach (var item in ContarPorCategoria(lista))
-                sb.AppendLine($"Categoría {item.Key}: {item.Value} producto(s)");
+            sb.AppendLine(new string('-', 45));
+            sb.AppendLine($"Total de productos: {lista.Count}");
+            sb.AppendLine($"Valor total en inventario: {valorTotalInventario.ToString("C2", cultura)}");
 
-            sb.AppendLine($"Valor Total Inventario: {totalGeneral.ToString("C2", culturaDO)}");
             return sb.ToString();
         }
     }

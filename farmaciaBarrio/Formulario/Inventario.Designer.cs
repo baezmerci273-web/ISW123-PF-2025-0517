@@ -28,7 +28,6 @@
         /// </summary>
         private void InitializeComponent()
         {
-            tbpUsuario = new TabPage();
             tbpVenta = new TabPage();
             gpbHistorialVentas = new GroupBox();
             dgvVentas = new DataGridView();
@@ -68,6 +67,18 @@
             statusStrip1 = new StatusStrip();
             lblAlertaEstado = new ToolStripStatusLabel();
             tbpMenu = new TabControl();
+            tbpUsuarios = new TabPage();
+            gpbDatosUsuario = new GroupBox();
+            label1 = new Label();
+            label2 = new Label();
+            label3 = new Label();
+            textBox1 = new TextBox();
+            textBox2 = new TextBox();
+            comboBox1 = new ComboBox();
+            button1 = new Button();
+            button2 = new Button();
+            button3 = new Button();
+            dataGridView1 = new DataGridView();
             tbpVenta.SuspendLayout();
             gpbHistorialVentas.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvVentas).BeginInit();
@@ -81,17 +92,10 @@
             ((System.ComponentModel.ISupportInitialize)nudMedPrecio).BeginInit();
             statusStrip1.SuspendLayout();
             tbpMenu.SuspendLayout();
+            tbpUsuarios.SuspendLayout();
+            gpbDatosUsuario.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
             SuspendLayout();
-            // 
-            // tbpUsuario
-            // 
-            tbpUsuario.Location = new Point(4, 29);
-            tbpUsuario.Name = "tbpUsuario";
-            tbpUsuario.Padding = new Padding(3);
-            tbpUsuario.Size = new Size(1235, 612);
-            tbpUsuario.TabIndex = 2;
-            tbpUsuario.Text = "Usuario";
-            tbpUsuario.UseVisualStyleBackColor = true;
             // 
             // tbpVenta
             // 
@@ -104,6 +108,7 @@
             tbpVenta.Size = new Size(1235, 612);
             tbpVenta.TabIndex = 1;
             tbpVenta.Text = "Ventas";
+            tbpVenta.Click += tbpVenta_Click;
             // 
             // gpbHistorialVentas
             // 
@@ -207,6 +212,7 @@
             nudVentaCantidad.Size = new Size(150, 27);
             nudVentaCantidad.TabIndex = 4;
             nudVentaCantidad.Value = new decimal(new int[] { 1, 0, 0, 0 });
+            nudVentaCantidad.ValueChanged += nudVentaCantidad_ValueChanged;
             // 
             // cmbVentaMedicamento
             // 
@@ -215,7 +221,7 @@
             cmbVentaMedicamento.Name = "cmbVentaMedicamento";
             cmbVentaMedicamento.Size = new Size(151, 28);
             cmbVentaMedicamento.TabIndex = 2;
-            cmbVentaMedicamento.SelectedIndexChanged += comboBox1_SelectedIndexChanged;
+            cmbVentaMedicamento.SelectedIndexChanged += cmbVentaMedicamento_SelectedIndexChanged;
             // 
             // lblVentaCantidad
             // 
@@ -502,13 +508,131 @@
             // 
             tbpMenu.Controls.Add(tbpInventario);
             tbpMenu.Controls.Add(tbpVenta);
-            tbpMenu.Controls.Add(tbpUsuario);
+            tbpMenu.Controls.Add(tbpUsuarios);
             tbpMenu.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             tbpMenu.Location = new Point(-2, 0);
             tbpMenu.Name = "tbpMenu";
             tbpMenu.SelectedIndex = 0;
             tbpMenu.Size = new Size(1243, 645);
             tbpMenu.TabIndex = 0;
+            tbpMenu.SelectedIndexChanged += tbpMenu_SelectedIndexChanged;
+            // 
+            // tbpUsuarios
+            // 
+            tbpUsuarios.BackColor = Color.Azure;
+            tbpUsuarios.Controls.Add(dataGridView1);
+            tbpUsuarios.Controls.Add(gpbDatosUsuario);
+            tbpUsuarios.Location = new Point(4, 29);
+            tbpUsuarios.Name = "tbpUsuarios";
+            tbpUsuarios.Size = new Size(1235, 612);
+            tbpUsuarios.TabIndex = 3;
+            tbpUsuarios.Text = "Usuarios";
+            tbpUsuarios.Click += tbpUsuarios_Click;
+            // 
+            // gpbDatosUsuario
+            // 
+            gpbDatosUsuario.Controls.Add(button3);
+            gpbDatosUsuario.Controls.Add(button2);
+            gpbDatosUsuario.Controls.Add(button1);
+            gpbDatosUsuario.Controls.Add(comboBox1);
+            gpbDatosUsuario.Controls.Add(textBox2);
+            gpbDatosUsuario.Controls.Add(textBox1);
+            gpbDatosUsuario.Controls.Add(label3);
+            gpbDatosUsuario.Controls.Add(label2);
+            gpbDatosUsuario.Controls.Add(label1);
+            gpbDatosUsuario.Location = new Point(10, 26);
+            gpbDatosUsuario.Name = "gpbDatosUsuario";
+            gpbDatosUsuario.Size = new Size(392, 388);
+            gpbDatosUsuario.TabIndex = 0;
+            gpbDatosUsuario.TabStop = false;
+            gpbDatosUsuario.Text = "Datos de Usuarios";
+            // 
+            // label1
+            // 
+            label1.AutoSize = true;
+            label1.Location = new Point(16, 55);
+            label1.Name = "label1";
+            label1.Size = new Size(48, 20);
+            label1.TabIndex = 0;
+            label1.Text = "label1";
+            label1.Click += label1_Click;
+            // 
+            // label2
+            // 
+            label2.AutoSize = true;
+            label2.Location = new Point(16, 126);
+            label2.Name = "label2";
+            label2.Size = new Size(50, 20);
+            label2.TabIndex = 1;
+            label2.Text = "label2";
+            // 
+            // label3
+            // 
+            label3.AutoSize = true;
+            label3.Location = new Point(16, 197);
+            label3.Name = "label3";
+            label3.Size = new Size(50, 20);
+            label3.TabIndex = 2;
+            label3.Text = "label3";
+            // 
+            // textBox1
+            // 
+            textBox1.Location = new Point(89, 55);
+            textBox1.Name = "textBox1";
+            textBox1.Size = new Size(125, 27);
+            textBox1.TabIndex = 3;
+            // 
+            // textBox2
+            // 
+            textBox2.Location = new Point(89, 126);
+            textBox2.Name = "textBox2";
+            textBox2.Size = new Size(125, 27);
+            textBox2.TabIndex = 4;
+            // 
+            // comboBox1
+            // 
+            comboBox1.FormattingEnabled = true;
+            comboBox1.Location = new Point(89, 197);
+            comboBox1.Name = "comboBox1";
+            comboBox1.Size = new Size(151, 28);
+            comboBox1.TabIndex = 5;
+            // 
+            // button1
+            // 
+            button1.Location = new Point(16, 264);
+            button1.Name = "button1";
+            button1.Size = new Size(94, 41);
+            button1.TabIndex = 6;
+            button1.Text = "button1";
+            button1.UseVisualStyleBackColor = true;
+            // 
+            // button2
+            // 
+            button2.Location = new Point(146, 264);
+            button2.Name = "button2";
+            button2.Size = new Size(94, 41);
+            button2.TabIndex = 7;
+            button2.Text = "button2";
+            button2.UseVisualStyleBackColor = true;
+            // 
+            // button3
+            // 
+            button3.Location = new Point(269, 264);
+            button3.Name = "button3";
+            button3.Size = new Size(101, 41);
+            button3.TabIndex = 8;
+            button3.Text = "button3";
+            button3.UseVisualStyleBackColor = true;
+            // 
+            // dataGridView1
+            // 
+            dataGridView1.BackgroundColor = Color.Azure;
+            dataGridView1.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridView1.Location = new Point(495, 26);
+            dataGridView1.Name = "dataGridView1";
+            dataGridView1.RowHeadersWidth = 51;
+            dataGridView1.Size = new Size(483, 388);
+            dataGridView1.TabIndex = 1;
             // 
             // Inventario
             // 
@@ -536,6 +660,10 @@
             statusStrip1.ResumeLayout(false);
             statusStrip1.PerformLayout();
             tbpMenu.ResumeLayout(false);
+            tbpUsuarios.ResumeLayout(false);
+            gpbDatosUsuario.ResumeLayout(false);
+            gpbDatosUsuario.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)dataGridView1).EndInit();
             ResumeLayout(false);
         }
 
@@ -581,5 +709,17 @@
         private Button btnCargarVentas;
         private DataGridView dgvVentas;
         private Button btnReporteVentas;
+        private TabPage tbpUsuarios;
+        private GroupBox gpbDatosUsuario;
+        private DataGridView dataGridView1;
+        private Button button3;
+        private Button button2;
+        private Button button1;
+        private ComboBox comboBox1;
+        private TextBox textBox2;
+        private TextBox textBox1;
+        private Label label3;
+        private Label label2;
+        private Label label1;
     }
 }

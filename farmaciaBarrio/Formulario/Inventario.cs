@@ -40,7 +40,7 @@ namespace farmaciaBarrio.Formulario
 
             if (_usuarioActual.Rol != RolUsuario.Administrador)
             {
-                tbpMenu.TabPages.Remove(tbpUsuario);
+                tbpMenu.TabPages.Remove(tbpUsuarios);
             }
         }
 
@@ -271,11 +271,11 @@ namespace farmaciaBarrio.Formulario
                 var cultura = new System.Globalization.CultureInfo("es-DO");
                 decimal total = med.Precio * nudVentaCantidad.Value;
 
-                // Mostramos stock disponible, precio y total en lblVentaTotal
                 lblVentaTotal.Text = $"Disp: {med.Stock} | Precio: {med.Precio.ToString("C2", cultura)} | Total: {total.ToString("C2", cultura)}";
 
                 chkVentaReceta.Enabled = med.RequiereReceta;
-                if (!med.RequiereReceta) chkVentaReceta.Checked = false;
+                if (!med.RequiereReceta)
+                    chkVentaReceta.Checked = false;
             }
         }
         private async void btnRegistrarVenta_Click(object sender, EventArgs e)
@@ -346,8 +346,7 @@ namespace farmaciaBarrio.Formulario
             btnCargarVentas.Enabled = false;
             try
             {
-                if (_listaMedicamentos.Count == 0)
-                    await CargarComboVentasAsync();
+                await CargarComboVentasAsync();
 
                 _listaVentas = await _ventaBll.ObtenerResumenAsync();
                 dgvVentas.DataSource = null;
@@ -362,6 +361,32 @@ namespace farmaciaBarrio.Formulario
             {
                 btnCargarVentas.Enabled = true;
             }
+        }
+
+        private void tbpUsuarios_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void tbpVenta_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private async void tbpMenu_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (tbpMenu.SelectedTab == tbpVenta)
+            {
+                await CargarComboVentasAsync();
+                _listaVentas = await _ventaBll.ObtenerResumenAsync();
+                dgvVentas.DataSource = null;
+                dgvVentas.DataSource = _listaVentas;
+            }
+        }
+
+        private void label1_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }

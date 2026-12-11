@@ -224,6 +224,7 @@
             btnMedGuardar.TabIndex = 11;
             btnMedGuardar.Text = "Guardar ";
             btnMedGuardar.UseVisualStyleBackColor = false;
+            btnMedGuardar.Click += btnMedGuardar_Click;
             // 
             // dtpMedVencimiento
             // 

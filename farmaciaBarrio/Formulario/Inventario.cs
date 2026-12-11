@@ -20,6 +20,12 @@ namespace farmaciaBarrio.Formulario
         public Inventario()
         {
             InitializeComponent();
+
+            cmbMedCategoria.DataSource = Enum.GetValues(typeof(CategoriaMedicamento));
+
+            // 2 suscriptores distintos al evento propio (requisito de la rúbrica)
+            _medBll.StockBajoDetectado += (s, msg) => lblAlertaEstado.Text = msg;
+            _medBll.StockBajoDetectado += (s, msg) => this.Text = $"FarmaciaBarrio - ¡{msg}!";
         }
 
         private void chkReceta_CheckedChanged(object sender, EventArgs e)
@@ -139,8 +145,37 @@ namespace farmaciaBarrio.Formulario
 
                 if (!mensaje.StartsWith("Error"))
                 {
-                    
+
                     lblCargar.PerformClick();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error: {ex.Message}");
+            }
+        }
+
+        private void btnMedGuardar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var nuevo = new Medicamento
+                {
+                    Nombre = txtMedNombre.Text,
+                    Categoria = (CategoriaMedicamento)cmbMedCategoria.SelectedItem!,
+                    Precio = nudMedPrecio.Value,
+                    Stock = (int)nudMedStock.Value,
+                    FechaVencimiento = dtpMedVencimiento.Value,
+                    RequiereReceta = chkReceta.Checked
+                };
+
+                string mensaje = _medBll.Registrar(nuevo);
+                MessageBox.Show(mensaje);
+
+                if (!mensaje.StartsWith("Error"))
+                {
+                    
+                    lblCargar.PerformClick(); // Recarga la tabla automáticamente
                 }
             }
             catch (Exception ex)
